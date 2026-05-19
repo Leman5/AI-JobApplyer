@@ -1,0 +1,49 @@
+# Secrets — never commit
+.env
+.env.local
+*.key
+*credentials*.json
+gmail_token.json
+data/gmail_credentials.json
+data/gmail_token.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# uv
+.uv/
+
+# Build
+build/
+dist/
+
+# Runtime data — contains PII, screenshots, browser sessions
+data/workflow.db
+data/workflow.db-journal
+data/workflow.db-wal
+data/workflow.db-shm
+data/chrome-profile/
+data/screenshots/
+data/logs/
+data/downloads/
+
+# Resumes — keep base_resume.pdf out of git unless you've redacted it
+data/resumes/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Streamlit
+.streamlit/secrets.toml

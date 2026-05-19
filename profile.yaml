@@ -1,0 +1,331 @@
+# profile.yaml — Leman Kirme's knowledge base. The agent reads this for every application.
+# Auto-populated from data/resumes/AI Leman india.txt + AI Leman AU.txt on 2026-05-11.
+#
+# Lines marked `# TODO: confirm` are best-guess values the agent extracted —
+# please skim once and fix anything that's wrong. Everything else is verbatim from your resumes.
+
+identity:
+  full_name: "Leman Kirme"
+  email: "leman5kirme5@gmail.com"
+  phone_india: "+91-7020093658"                    # from user
+  phone_australia: "+61-411-387-535"               # from AU resume (0411387535)
+  current_location: "India"                        # user confirmed: keep as just "India", not city-specific
+  australia_address: "Sydney, AU"                  # from AU resume header (used when applying to AU roles)
+  citizenship: "Indian"
+  links:
+    linkedin: "https://www.linkedin.com/in/leman-kirme/"
+    github: "https://github.com/Leman5/"
+    portfolio: ""                                  # user confirmed: no portfolio site
+    resume_pdf_india: "data/resumes/AI Leman india.pdf"
+    resume_pdf_australia: "data/resumes/AI Leman AU.pdf"
+    resume_txt_india: "data/resumes/AI Leman india.txt"
+    resume_txt_australia: "data/resumes/AI Leman AU.txt"
+    # Coditas internal talent profile — fuller project descriptions; agent can pull
+    # MetricStream / RAG service desk / etc. blurbs when tailoring cover letters
+    talent_profile_txt: "data/resumes/Leman_coditas_talent_profile.txt"
+
+work_authorization:
+  india:
+    right_to_work: true
+    requires_sponsorship: false
+  australia:
+    # CONFIRMED 2026-05-11: 485 graduate visa active, expires 02/2028.
+    # Until 2028-02, the agent should treat AU roles as "right to work, no sponsorship needed
+    # for the visa window". After expiry, will need 482/186 sponsorship.
+    right_to_work: true
+    requires_sponsorship: false
+    visa_status_note: "485 graduate visa (post-study work), expires 02/2028. After that date will need 482 or 186 sponsorship."
+    visa_expiry: "2028-02-28"                      # ISO; scoring rubric can compare against earliest_start_date
+
+target:
+  titles:
+    - "AI Engineer"
+    - "Machine Learning Engineer"
+    - "Applied AI Engineer"
+    - "LLM Engineer"
+    - "GenAI Engineer"
+    - "Senior AI Engineer"
+    - "ML Platform Engineer"
+    - "Applied Scientist"
+    - "Agentic AI Engineer"
+    - "Generative AI Engineer"
+  exclude_titles:
+    - "Data Analyst"
+    - "Marketing Data Scientist"
+    - "Sales Engineer"
+    - "Solutions Engineer"
+    - "Manager"
+    - "Director"
+    - "Principal"          # 4 YOE typically below Principal; keeps the funnel realistic
+    - "VP"
+    - "Head of"
+  locations:
+    - country: "AU"
+      remote_only: true
+      onsite_ok: true
+    - country: "IN"
+      remote_only: true
+      onsite_ok: false
+      onsite_exception_for_tiers: ["faang", "big_product_global", "big_product_indian"]
+  employment_types: ["full_time", "contract"]
+  seniority: ["mid", "senior"]
+  must_have_keywords: ["python"]
+  nice_to_have_keywords:
+    - "llm"
+    - "rag"
+    - "langchain"
+    - "langgraph"
+    - "agentic"
+    - "multi-agent"
+    - "generative ai"
+    - "genai"
+    - "openai"
+    - "azure openai"
+    - "bedrock"
+    - "fine-tuning"
+    - "prompt engineering"
+    - "vector"
+    - "embeddings"
+    - "fastapi"
+    - "aws"
+    - "azure"
+    - "mastra"
+    - "crewai"
+    - "autogen"
+    - "mcp"
+  hard_no_keywords:
+    - "unpaid"
+    - "commission only"
+    - "equity only"
+    - "crypto trading bot"
+    - "MLM"
+
+experience:
+  years_total: 4
+  years_ai_specific: 4
+  current_role: "AI Engineer @ Coditas (09/2025 - Present)"
+  summary: |
+    Experienced AI engineer with around 4 years of professional experience in developing
+    Generative AI, Agentic AI, and ML solutions. Specialized in building Agentic AI workflows
+    and deploying scalable solutions using LangChain, LangGraph, Mastra, and Amazon Bedrock.
+    Proven expertise in developing, optimizing, and deploying AI systems, particularly with
+    Azure OpenAI advanced prompt engineering and Retrieval-Augmented Generation (RAG).
+  highlights:
+    - "Built MetricStream's GRC platform assistant chatbot @ Coditas: action-taking agent (form filling + in-platform navigation), end-to-end Langfuse observability framework in TypeScript + Python, multi-agent orchestration via Mastra, LiteLLM multi-model routing for cost/reliability, RAG via LangChain + Weaviate, AWS AppConfig + Secrets Manager + S3"
+    - "Designed RAG-based service desk ticket resolution on Azure OpenAI; 35% reduction in trivial ticket volume via web-crawler ingestion pipeline + prompt-engineered GPT models"
+    - "Led multi-agent AI system design + deployment @ Coditas using CrewAI, Mastra, AutoGen, LangGraph to automate enterprise workflows across healthcare, finance, and insurance clients"
+    - "Fine-tuned ModernBERT-base embeddings for Indian legal corpus (IPC/CPC/Supreme Court); 30% improvement in retrieval accuracy via LangChain + FAISS"
+    - "Built RAG-based university-stakeholder chat application: end-to-end Azure Storage data pipeline + web scrapers + RAG processing + comprehensive unit testing"
+    - "At UNSW: designed AI/CV/NN coursework for 5,000+ students over 2 years; led lectures and workshops, raising student distinction rates by 25%"
+    - "At TCS: built early-stage QA + document summarization tools using GPT-2 and DistilBERT + REST API + Django; engineered ML pipelines analyzing 1TB+ structured/unstructured data"
+  skills:
+    primary:
+      - "Python"
+      - "LangChain"
+      - "LangGraph"
+      - "RAG"
+      - "Generative AI"
+      - "Agentic AI"
+      - "OpenAI"
+      - "Azure OpenAI"
+      - "Amazon Bedrock"
+    llm:
+      - "GPT-4o"
+      - "GPT-5"
+      - "Azure OpenAI"
+      - "Amazon Bedrock"
+      - "LangChain"
+      - "LangGraph"
+      - "Mastra"
+      - "CrewAI"
+      - "AutoGen"
+      - "MCP (Model Context Protocol)"
+      - "LiteLLM"
+      - "Weaviate"
+      - "FAISS"
+      - "RAG"
+      - "fine-tuning"
+      - "prompt engineering"
+      - "evals"
+      - "Langfuse"
+      - "embeddings"
+      - "BERT"
+      - "DistilBERT"
+      - "ModernBERT"
+      - "GPT-3"
+      - "Ollama"
+      - "HuggingFace"
+      - "intent classification"
+      - "agentic workflows"
+    secondary:
+      - "SQL"
+      - "Java"
+      - "Git"
+      - "PyTorch"
+      - "TensorFlow"
+      - "Scikit-learn"
+      - "Flask"
+      - "Django"
+      - "FastAPI"
+      - "REST APIs"
+      - "Streamlit"
+      - "TypeScript"
+      - "AWS (AppConfig, Secrets Manager, S3)"
+      - "Azure AI"
+      - "Azure Storage"
+      - "Azure DevOps"
+      - "PostgreSQL"
+      - "MySQL"
+      - "MongoDB"
+      - "CosmosDB"
+      - "Terraform"
+      - "Docker"
+      - "GitLab CI/CD"
+      - "Jenkins"
+      - "Cursor"
+      - "Shell scripting"
+  education:
+    - degree: "Master of IT (AI & Data Science)"
+      school: "University of New South Wales (UNSW), Sydney"
+      year: 2024
+      notes: "High distinction in AI, Neural Networks, Computer Vision, and Python Programming. UNSW is ranked in the world's top 20."
+    - degree: "Bachelor of Engineering, IT"
+      school: "University of Pune"
+      year: 2021
+      notes: "Cybage Khushboo Meritorious Student Scholarship 2017-2021"
+  work_history:
+    - role: "AI Engineer"
+      company: "Coditas"
+      location: "Pune, India"
+      start: "2025-09"
+      end: "Present"
+    - role: "Artificial Intelligence Engineer"
+      company: "Monash (via E-Ci Innovations)"
+      location: "Melbourne, VIC, Australia"
+      start: "2024-10"
+      end: "2025-02"
+    - role: "AI Research Assistant"
+      company: "UNSW"
+      location: "Sydney, NSW, Australia"
+      start: "2023-08"
+      end: "2024-09"
+    - role: "Software Engineer"
+      company: "Tata Consultancy Services"
+      location: "India"
+      start: "2021-08"
+      end: "2022-11"
+
+compensation:
+  # All confirmed by user 2026-05-11.
+  expected_aud_annual: 110000                      # AUD base salary expectation for AU roles
+  minimum_aud_annual: 100000                       # hard floor for AU
+  expected_inr_annual: 3500000                     # ~35 LPA for IN roles
+  minimum_inr_annual: 2700000                      # ~27 LPA hard floor for IN
+  notice_period_weeks: 2                           # = 15 days; integer kept for form-field autofill
+  earliest_start_date: "Immediately"               # user is available ASAP; agent should map this to today's date if form requires date picker
+  willing_to_relocate: true
+
+answers:
+  why_company: |
+    "I'm drawn to {company} because {reason}. My recent work on multi-agent AI systems
+    using LangChain, Mastra, AutoGen, and LangGraph at Coditas aligns with what I've seen
+    in {public_signal}."
+  why_leaving: |
+    "Looking for better opportunities to grow."
+  greatest_strength: |
+    "Building agentic AI systems end-to-end — from prompt design through evaluation.
+    At Coditas I led multi-agent deployments using CrewAI, Mastra, AutoGen, and LangGraph
+    across healthcare/finance/insurance clients, with observability via Langfuse."
+  cover_letter_template: |
+    "Dear hiring team at {company},
+
+    I'm excited to apply for the {role} position. {opening_hook_about_company}.
+
+    With ~4 years building Generative AI and Agentic AI solutions, I bring direct experience
+    in {relevant_tech_for_jd}. {one_concrete_impact_bullet_from_highlights}. Most recently at
+    Coditas I've been leading multi-agent system design using CrewAI, Mastra, AutoGen, and
+    LangGraph to automate enterprise workflows across healthcare, finance, and insurance clients.
+
+    {one_paragraph_on_why_this_role_specifically_grounded_in_jd}
+
+    Best,
+    Leman Kirme"
+  ethnicity: "decline_to_state"
+  gender: "decline_to_state"
+  veteran_status: "decline_to_state"
+  disability_status: "decline_to_state"
+  authorized_to_work_us: false
+  require_sponsorship_us: true
+
+ai_engineer_specific:
+  notable_projects:
+    - name: "MetricStream GRC Platform Assistant Chatbot @ Coditas"
+      summary: |
+        Production agentic chatbot for MetricStream's GRC platform. Beyond Q&A, it executes
+        actions: form filling, in-platform navigation, contextual assistance — reducing
+        manual effort and operational overhead. End-to-end Langfuse observability framework
+        (TypeScript + Python utilities for logging/tracing/evals), Mastra multi-agent
+        orchestration for real-time decisioning, LiteLLM multi-model routing for cost +
+        reliability, LangChain + Weaviate RAG, AWS (AppConfig, Secrets Manager, S3) for
+        config + credentials + storage, intent classification + prompt engineering.
+      tech: ["Mastra", "Langfuse", "LiteLLM", "GPT-4o", "Weaviate", "LangChain", "AWS", "TypeScript", "Python"]
+    - name: "RAG-based Service Desk Assistant @ Coditas"
+      summary: |
+        Automates service desk ticket processing on Azure OpenAI. Web crawlers continuously
+        extract tickets; GPT models resolve contextual queries; prompt-engineered for diverse
+        query types. 35% reduction in trivial ticket volume.
+      tech: ["GPT-4o", "Azure OpenAI", "Python", "RAG", "web scrapers"]
+    - name: "Multi-agent enterprise automation @ Coditas"
+      summary: |
+        Production multi-agent AI systems using CrewAI, Mastra, AutoGen, LangGraph for
+        healthcare/finance/insurance clients. MCP-based orchestration. Langfuse observability
+        and evals.
+      tech: ["CrewAI", "Mastra", "AutoGen", "LangGraph", "MCP", "Langfuse"]
+    - name: "Fine-Tuned Legal Embeddings for RAG"
+      url: ""                                      # TODO: add GitHub link if you have one
+      summary: |
+        Curated Indian legal corpus (IPC/CPC/Supreme Court). Synthetic Q&A generation via
+        LLMs to fine-tune ModernBERT-base. Integrated into LangChain + FAISS RAG pipeline:
+        30% improvement in retrieval accuracy.
+      tech: ["ModernBERT", "LangChain", "FAISS", "fine-tuning", "RAG"]
+    - name: "What To Eat — LangChain Recommendation App"
+      url: ""                                      # TODO: add GitHub link if you have one
+      summary: |
+        Interactive food recommendation tool combining current time + user mood, scraping
+        Google Reviews in real time. LangChain + Streamlit + Mistral Medium 3.
+      tech: ["LangChain", "Streamlit", "Mistral Medium 3", "real-time scraping"]
+    - name: "LLM-based Chat Application for University Stakeholders"
+      summary: |
+        RAG-based chat application ingesting from multiple university portals. End-to-end
+        data pipeline: web scrapers + Azure Storage + RAG processing + unit testing.
+      tech: ["Python", "RAG", "Azure Storage", "web scraping", "unit testing"]
+    - name: "Document Summarizer using NLP @ TCS"
+      summary: |
+        REST API for summarizing project docs (Jira tickets, Confluence pages, PRDs) to
+        onboard new joiners. Django backend, NLP-enhanced LLM output processing.
+      tech: ["Python", "NLP", "LLM", "Django", "REST APIs"]
+  preferred_llm_stack: "OpenAI GPT-4o / Azure OpenAI + LangChain + LangGraph + Langfuse for evals + FAISS or pgvector for retrieval"
+  publications:
+    - title: "Smart Verification of Passenger using AI"
+      venue: "IJTSRD"
+    - title: "Tiffin Service System"
+      venue: "JETIR"
+  achievements:
+    - "Runner-up, Codeforces Global Hackathon (2021)"
+    - "Executive, Public Speaking Society, UNSW (2023-2024)"
+    - "Cultural Mentor, UNSW — led workshops for 200+ international students (2023)"
+    - "Completed UNSW Professional Development Program (leadership, teamwork, ethics) (2024)"
+
+guardrails:
+  # Hard cap on applications submitted per day. Quality-over-quantity:
+  # the apply_cmd picks the top-N by fit_score and stops at this number.
+  # Even 1-2 high-fit applications per day is acceptable to the user.
+  max_apps_per_day: 5
+  max_apps_per_company_per_30d: 1
+  pause_if_unknown_question: true
+  pause_if_video_required: true
+  pause_if_assessment_required: true
+  pause_if_captcha: true
+  hard_no_companies:
+    - "Coditas"                                    # current employer — auto-filter
+    - "Tata Consultancy Services"                  # prior employer; usually skip

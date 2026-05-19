@@ -1,0 +1,67 @@
+[project]
+name = "workflowai"
+version = "0.1.0"
+description = "Autonomous job application agent — daily cron, browser-use + OpenAI, Telegram alerts."
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7",
+    "pydantic-settings>=2.4",
+    "pyyaml>=6.0",
+    "structlog>=24.1",
+    "httpx>=0.27",
+    "tenacity>=9.0",
+    "streamlit>=1.40",
+    "pandas>=2.2",
+    # truststore makes Python's SSL stack use the OS cert store (Windows cert store
+    # on Windows, keychain on macOS). Fixes corporate-MITM proxy SSL errors that
+    # block Telegram / OpenAI / Gmail when the bundled certifi CA list lacks the
+    # corporate root CA. Activated via workflowai/__init__.py.
+    "truststore>=0.10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+]
+discovery = [
+    "feedparser>=6.0",
+]
+llm = [
+    "openai>=1.50",
+]
+apply = [
+    "browser-use>=0.1.40",
+]
+notifications = [
+    "python-telegram-bot>=21.0",
+]
+gmail = [
+    "google-api-python-client>=2.140",
+    "google-auth-httplib2>=0.2",
+    "google-auth-oauthlib>=1.2",
+]
+all = [
+    "workflowai[dev,discovery,llm,apply,notifications,gmail]",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/workflowai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]
+ignore = ["E501"]

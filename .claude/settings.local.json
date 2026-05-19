@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(\"=== Task run history \\(last result codes\\) ===\")",
+      "PowerShell($env:STREAMLIT_SERVER_HEADLESS='true'; $env:STREAMLIT_BROWSER_GATHER_USAGE_STATS='false'; uv run streamlit run src\\\\workflowai\\\\dashboard\\\\app.py --server.port 8501 --server.headless true 2>&1)",
+      "Bash(curl -sf http://localhost:8501/_stcore/health -o /dev/null)"
+    ]
+  }
+}

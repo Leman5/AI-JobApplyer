@@ -1,0 +1,356 @@
+companies:
+- name: Anthropic
+  ats_provider: greenhouse
+  ats_slug: anthropic
+  tier: ai_native
+  notes: Mission alignment, Claude makers
+  active: true
+- name: OpenAI
+  ats_provider: greenhouse
+  ats_slug: openai
+  tier: ai_native
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Cohere
+  ats_provider: lever
+  ats_slug: cohere
+  tier: ai_native
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Mistral AI
+  ats_provider: lever
+  ats_slug: mistral
+  tier: ai_native
+  active: true
+- name: Hugging Face
+  ats_provider: greenhouse
+  ats_slug: huggingface
+  tier: ai_native
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Scale AI
+  ats_provider: greenhouse
+  ats_slug: scaleai
+  tier: ai_native
+  active: true
+- name: Perplexity
+  ats_provider: greenhouse
+  ats_slug: perplexity
+  tier: ai_native
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Pinecone
+  ats_provider: greenhouse
+  ats_slug: pinecone
+  tier: ai_native
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: LangChain
+  ats_provider: ashby
+  ats_slug: langchain
+  tier: ai_native
+  active: true
+- name: Replicate
+  ats_provider: ashby
+  ats_slug: replicate
+  tier: ai_native
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Modal
+  ats_provider: ashby
+  ats_slug: modal
+  tier: ai_native
+  active: true
+- name: Anyscale
+  ats_provider: greenhouse
+  ats_slug: anyscale
+  tier: ai_native
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Fireworks AI
+  ats_provider: ashby
+  ats_slug: fireworks
+  tier: ai_native
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Together AI
+  ats_provider: ashby
+  ats_slug: togetherai
+  tier: ai_native
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Canva
+  ats_provider: lever
+  ats_slug: canva
+  tier: au_general
+  notes: 'Sydney HQ, large product company | auto-disabled 2026-05-11: slug 404''d'
+  active: false
+- name: Atlassian
+  ats_provider: lever
+  ats_slug: atlassian
+  tier: big_product_global
+  notes: AU-headquartered; also has IN offices (FAANG-tier)
+  active: true
+- name: SafetyCulture
+  ats_provider: greenhouse
+  ats_slug: safetyculture
+  tier: au_general
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Culture Amp
+  ats_provider: lever
+  ats_slug: cultureamp
+  tier: au_general
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Linktree
+  ats_provider: ashby
+  ats_slug: linktree
+  tier: au_general
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Immutable
+  ats_provider: ashby
+  ats_slug: immutable
+  tier: au_general
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Airwallex
+  ats_provider: lever
+  ats_slug: airwallex
+  tier: au_general
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Employment Hero
+  ats_provider: lever
+  ats_slug: employmenthero
+  tier: au_general
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Go1
+  ats_provider: lever
+  ats_slug: go1
+  tier: au_general
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Deputy
+  ats_provider: greenhouse
+  ats_slug: deputy
+  tier: au_general
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Harrison.ai
+  ats_provider: lever
+  ats_slug: harrison
+  tier: au_general
+  notes: 'AI-native Australian company | auto-disabled 2026-05-11: slug 404''d'
+  active: false
+- name: Leonardo.Ai
+  ats_provider: ashby
+  ats_slug: leonardo
+  tier: au_general
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Relevance AI
+  ats_provider: ashby
+  ats_slug: relevanceai
+  tier: au_general
+  active: true
+- name: REA Group
+  ats_provider: smartrecruiters
+  ats_slug: reagroup
+  tier: au_general
+  active: true
+- name: Seek
+  ats_provider: smartrecruiters
+  ats_slug: seek
+  tier: au_general
+  active: true
+- name: Xero
+  ats_provider: smartrecruiters
+  ats_slug: xero
+  tier: au_general
+  notes: NZ-AU; counts as AU for our targeting
+  active: true
+- name: Google
+  ats_provider: smartrecruiters
+  ats_slug: Google
+  tier: faang
+  active: true
+- name: Meta
+  ats_provider: smartrecruiters
+  ats_slug: Meta
+  tier: faang
+  active: true
+- name: Microsoft
+  ats_provider: smartrecruiters
+  ats_slug: Microsoft
+  tier: faang
+  active: true
+- name: Amazon
+  ats_provider: smartrecruiters
+  ats_slug: Amazon
+  tier: faang
+  notes: Uses own ATS too — slug may need verification
+  active: true
+- name: Apple
+  ats_provider: smartrecruiters
+  ats_slug: Apple
+  tier: faang
+  active: true
+- name: Netflix
+  ats_provider: lever
+  ats_slug: netflix
+  tier: faang
+  active: true
+- name: Adobe
+  ats_provider: smartrecruiters
+  ats_slug: Adobe
+  tier: big_product_global
+  active: true
+- name: Stripe
+  ats_provider: greenhouse
+  ats_slug: stripe
+  tier: big_product_global
+  active: true
+- name: Uber
+  ats_provider: greenhouse
+  ats_slug: uber
+  tier: big_product_global
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Airbnb
+  ats_provider: greenhouse
+  ats_slug: airbnb
+  tier: big_product_global
+  active: true
+- name: Notion
+  ats_provider: greenhouse
+  ats_slug: notion
+  tier: big_product_global
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Figma
+  ats_provider: greenhouse
+  ats_slug: figma
+  tier: big_product_global
+  active: true
+- name: Snowflake
+  ats_provider: greenhouse
+  ats_slug: snowflake
+  tier: big_product_global
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Databricks
+  ats_provider: greenhouse
+  ats_slug: databricks
+  tier: big_product_global
+  active: true
+- name: MongoDB
+  ats_provider: greenhouse
+  ats_slug: mongodb
+  tier: big_product_global
+  active: true
+- name: Cloudflare
+  ats_provider: greenhouse
+  ats_slug: cloudflare
+  tier: big_product_global
+  active: true
+- name: Vercel
+  ats_provider: greenhouse
+  ats_slug: vercel
+  tier: big_product_global
+  active: true
+- name: Shopify
+  ats_provider: greenhouse
+  ats_slug: shopify
+  tier: big_product_global
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Twilio
+  ats_provider: greenhouse
+  ats_slug: twilio
+  tier: big_product_global
+  active: true
+- name: GitHub
+  ats_provider: greenhouse
+  ats_slug: github
+  tier: big_product_global
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: HashiCorp
+  ats_provider: greenhouse
+  ats_slug: hashicorp
+  tier: big_product_global
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Razorpay
+  ats_provider: lever
+  ats_slug: razorpay
+  tier: big_product_indian
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: PhonePe
+  ats_provider: smartrecruiters
+  ats_slug: PhonePe
+  tier: big_product_indian
+  active: true
+- name: Swiggy
+  ats_provider: smartrecruiters
+  ats_slug: Swiggy
+  tier: big_product_indian
+  active: true
+- name: CRED
+  ats_provider: lever
+  ats_slug: cred
+  tier: big_product_indian
+  active: true
+- name: Postman
+  ats_provider: lever
+  ats_slug: postman
+  tier: big_product_indian
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Browserstack
+  ats_provider: greenhouse
+  ats_slug: browserstack
+  tier: big_product_indian
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Hasura
+  ats_provider: lever
+  ats_slug: hasura
+  tier: big_product_indian
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Sarvam AI
+  ats_provider: lever
+  ats_slug: sarvam
+  tier: big_product_indian
+  notes: 'Indian AI-native; treat as big_product_indian for IN onsite OK | auto-disabled
+    2026-05-11: slug 404''d'
+  active: false
+- name: Krutrim
+  ats_provider: lever
+  ats_slug: krutrim
+  tier: big_product_indian
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Freshworks
+  ats_provider: greenhouse
+  ats_slug: freshworks
+  tier: big_product_indian
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Zoho
+  ats_provider: greenhouse
+  ats_slug: zoho
+  tier: big_product_indian
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'
+- name: Chargebee
+  ats_provider: lever
+  ats_slug: chargebee
+  tier: big_product_indian
+  active: false
+  notes: 'auto-disabled 2026-05-11: slug 404''d'

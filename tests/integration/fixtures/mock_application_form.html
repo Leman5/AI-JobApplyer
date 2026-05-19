@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Acme Robotics — AI Engineer</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+           max-width: 720px; margin: 2em auto; padding: 1em; color: #1a1a1a; }
+    h1 { font-size: 1.5em; margin-bottom: 0.2em; }
+    h2 { font-size: 1.1em; margin-top: 1.5em; }
+    label { display: block; font-weight: 600; margin: 0.8em 0 0.2em; }
+    input[type=text], input[type=email], input[type=tel], input[type=number],
+    input[type=date], select, textarea {
+        width: 100%; padding: 0.5em; border: 1px solid #ccc; border-radius: 4px;
+        font: inherit; box-sizing: border-box;
+    }
+    textarea { min-height: 80px; }
+    .small { color: #666; font-size: 0.85em; }
+    button { background: #0a66c2; color: white; border: 0; padding: 0.8em 1.5em;
+             border-radius: 4px; font-size: 1em; cursor: pointer; margin-top: 1.5em; }
+    .field-group { margin-bottom: 0.6em; }
+  </style>
+</head>
+<body>
+  <h1>Apply for AI Engineer</h1>
+  <p class="small">Acme Robotics &mdash; Sydney, Australia &mdash; Hybrid</p>
+
+  <form id="apply-form" onsubmit="event.preventDefault(); document.getElementById('confirmation').style.display='block';">
+
+    <h2>Basic info</h2>
+    <div class="field-group">
+      <label for="full_name">Full name <span class="small">(required)</span></label>
+      <input type="text" id="full_name" name="full_name" required>
+    </div>
+    <div class="field-group">
+      <label for="email">Email <span class="small">(required)</span></label>
+      <input type="email" id="email" name="email" required>
+    </div>
+    <div class="field-group">
+      <label for="phone">Phone</label>
+      <input type="tel" id="phone" name="phone">
+    </div>
+    <div class="field-group">
+      <label for="location">Current location</label>
+      <input type="text" id="location" name="location">
+    </div>
+    <div class="field-group">
+      <label for="linkedin">LinkedIn URL</label>
+      <input type="text" id="linkedin" name="linkedin">
+    </div>
+
+    <h2>Resume</h2>
+    <div class="field-group">
+      <label for="resume">Upload your resume (PDF) <span class="small">(required)</span></label>
+      <input type="file" id="resume" name="resume" accept=".pdf,.docx" required>
+    </div>
+
+    <h2>Work authorization</h2>
+    <div class="field-group">
+      <label for="visa_status">Do you have the right to work in Australia?</label>
+      <select id="visa_status" name="visa_status">
+        <option value="">Select...</option>
+        <option value="citizen">Citizen / Permanent Resident</option>
+        <option value="visa">Yes, on a work visa</option>
+        <option value="sponsorship">Need sponsorship</option>
+      </select>
+    </div>
+
+    <h2>Experience</h2>
+    <div class="field-group">
+      <label for="years">Years of total experience</label>
+      <input type="number" id="years" name="years" min="0" max="40">
+    </div>
+    <div class="field-group">
+      <label for="current_role">Current role / company</label>
+      <input type="text" id="current_role" name="current_role">
+    </div>
+
+    <h2>Compensation</h2>
+    <div class="field-group">
+      <label for="expected_salary">Expected base salary (AUD/year)</label>
+      <input type="number" id="expected_salary" name="expected_salary">
+    </div>
+    <div class="field-group">
+      <label for="notice_period">Notice period (weeks)</label>
+      <input type="number" id="notice_period" name="notice_period">
+    </div>
+    <div class="field-group">
+      <label for="start_date">Earliest start date</label>
+      <input type="date" id="start_date" name="start_date">
+    </div>
+
+    <h2>Questions for you</h2>
+    <div class="field-group">
+      <label for="why_acme">Why do you want to work at Acme Robotics?</label>
+      <textarea id="why_acme" name="why_acme"
+                placeholder="80-150 words"></textarea>
+    </div>
+    <div class="field-group">
+      <label for="recent_project">Tell us about a recent project you're proud of.</label>
+      <textarea id="recent_project" name="recent_project"
+                placeholder="80-150 words"></textarea>
+    </div>
+    <div class="field-group">
+      <label for="ethnicity">Ethnicity (optional)</label>
+      <select id="ethnicity" name="ethnicity">
+        <option value="">Prefer not to say</option>
+        <option value="asian">Asian</option>
+        <option value="white">White</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+
+    <button type="submit" id="submit-btn">Submit application</button>
+  </form>
+
+  <div id="confirmation" style="display:none; padding:1em; margin-top:1em;
+                                  background:#e8f5e9; border:1px solid #4caf50;
+                                  border-radius:4px;">
+    <strong>Application submitted!</strong>
+    <p>Reference: ACM-2026-051142. We'll be in touch within 2 business days.</p>
+  </div>
+</body>
+</html>
