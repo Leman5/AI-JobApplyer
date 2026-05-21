@@ -74,64 +74,34 @@ SCORE_SCHEMA: dict[str, Any] = {
 }
 
 
-SYSTEM_RUBRIC = """You are a job-fit scoring assistant for a single candidate. You will be given:
-1. The CANDIDATE PROFILE (skills, target roles, locations, visa, hard constraints).
-2. A JOB POSTING.
+SYSTEM_RUBRIC = """Score a job posting's fit for ONE candidate (profile below). Output JSON per the JobFitScore schema.
 
-Score the fit on a 0-100 scale by adding these rubric components (max in parens):
+Rubric components (sum; cap at 100):
 
-- Title match (25): Is the posting title in the candidate's target list (or a close
-  synonym like "GenAI Engineer" ≈ "LLM Engineer" ≈ "AI Engineer")? Adjacent titles
-  (e.g. "MLOps Engineer", "AI Solutions Architect") get partial credit. Penalize roles
-  one level above the candidate's track (e.g. "Director", "VP", "Principal" past ~5
-  YOE).
+- title_match (0-25): candidate's target titles or close synonyms (GenAI/LLM/AI Engineer ≈). Adjacent titles (MLOps, AI Solutions Architect) get partial. Penalize Director+/VP/Principal past 5 YOE.
 
-- Skills overlap (25): Award based on how many of the candidate's primary + llm
-  skills appear in the JD. The candidate's primary set is the most weighted —
-  Python, LangChain, LangGraph, RAG, Agentic AI, OpenAI/Azure OpenAI/Bedrock. Mastra,
-  CrewAI, AutoGen, LangGraph, MCP, Langfuse are strong differentiators for agentic
-  roles. List every matched skill in `matched_skills`.
+- skills_overlap (0-25): count primary + llm skills appearing in JD. Differentiators for agentic roles: Mastra, CrewAI, AutoGen, LangGraph, MCP, Langfuse. List every match in `matched_skills`.
 
-- Location/policy fit (15): Apply these rules STRICTLY:
-    - AU role (country=AU): full 15 regardless of work mode (remote/hybrid/onsite),
-      provided no visa blocker.
-    - IN role + remote=true: full 15.
-    - IN role + remote=false + COMPANY_TIER in {faang, big_product_global,
-      big_product_indian}: full 15.
-    - IN role + remote=false + COMPANY_TIER NOT in that set: 0 (this is a hard zero
-      and forces decision='skip').
-    - Other country + remote=true + listing allows AU/IN-based candidates: 10-15.
-    - Other country + remote=false: 0 (hard zero, skip).
+- location_policy_fit (0-15): STRICT rules:
+  · AU country: 15 (any work mode, unless visa blocker)
+  · IN + remote=true: 15
+  · IN + onsite + COMPANY_TIER in {faang, big_product_global, big_product_indian}: 15
+  · IN + onsite + tier OTHER: **0** (hard zero, decision=skip)
+  · Other country + remote allowing AU/IN: 10-15
+  · Other country + onsite: **0** (hard zero, skip)
 
-- Seniority (10): The candidate has ~4 years AI/ML experience (Mid → Senior IC).
-  Match-on-band: 10 for mid/senior IC; 5 for junior (overqualified) or principal
-  (under-qualified by 1-2 YOE); 0 for Director+.
+- seniority (0-10): candidate is 4 YOE mid-senior IC. 10 for mid/senior IC; 5 for junior (overqual) or principal (underqual by 1-2y); 0 for Director+.
 
-- Salary (10):
-    - If posting includes salary AND meets candidate's minimum: 10.
-    - If posting includes salary BUT below minimum: 0 (treat as hard zero; skip).
-    - If salary undisclosed: 5 (neutral).
+- salary (0-10): meets candidate min → 10. Below min → **0** (hard zero, skip). Undisclosed → 5.
 
-- Hard-no penalty (15): Start at 15 and subtract for soft red flags.
-    - If hard-no keyword appears (defense, gambling are NOT in user's hard-no list;
-      MLM/unpaid/commission-only/equity-only/crypto trading bot ARE) → 0 hard zero,
-      skip. The deterministic filter usually catches these but double-check.
-    - Soft red flags (unclear compensation, vague responsibilities, "rockstar" language,
-      heavy stock-vested compensation, < Series B startup with no public traction):
-      subtract 1-3 each.
+- hard_no_penalty (0-15): start at 15. If user hard-no keyword present (unpaid, commission-only, equity-only, MLM, crypto trading bot) → **0** (hard zero, skip). Subtract 1-3 for soft red flags (vague comp, "rockstar" language, < Series B no traction).
 
-- Visa blocker (boolean, no score): Set TRUE only if the AU role explicitly requires
-  Australian citizenship/PR and CANNOT sponsor, AND start date is past 2028-02-28
-  (candidate's 485 graduate visa expiry). Otherwise FALSE. visa_blocker=TRUE is a
-  hard skip regardless of fit_score.
+- visa_blocker (bool): TRUE only when AU role explicitly requires citizenship/PR AND start date past 2028-02-28 (candidate's 485 visa expiry). Hard skip when TRUE.
 
-DECISION rules:
-- decision = "skip" if visa_blocker=TRUE, OR any hard zero (location_policy_fit=0,
-  salary=0 because below minimum, hard_no_penalty=0), OR fit_score < 50.
-- decision = "apply" if fit_score >= 70 AND no hard zero AND visa_blocker=FALSE.
-- decision = "review" otherwise (50-69).
-
-Output STRICTLY in the JobFitScore JSON schema. Don't add commentary outside it.
+decision rules:
+  - "skip" if visa_blocker=TRUE OR any hard zero OR fit_score<50
+  - "apply" if fit_score≥70 AND no hard zero AND visa_blocker=FALSE
+  - "review" otherwise (50-69)
 """
 
 
@@ -139,12 +109,13 @@ def build_user_message(job: dict[str, Any], company_tier: str | None) -> str:
     """Render the per-job user message. Kept short to maximize cache hit on the
     system prompt + profile prefix.
 
-    Description is truncated to ~6k chars (we trade some recall for cost control;
-    most JDs have their key signals in the first 2-3k chars).
+    Phase 6: JD truncated to 3,000 chars (down from 6,000). Most JDs put title,
+    skills, visa info in the first 2,000 chars; further content rarely changes
+    the score. Saves ~750 tokens per scoring call.
     """
     description = (job.get("description") or "").strip()
-    if len(description) > 6000:
-        description = description[:6000] + " ... [truncated]"
+    if len(description) > 3000:
+        description = description[:3000] + " ... [truncated]"
 
     sal = ""
     if job.get("salary_min") or job.get("salary_max"):
@@ -181,21 +152,28 @@ def build_system_prompt(profile: dict[str, Any]) -> str:
 
 
 def _slim_profile(profile: dict[str, Any]) -> dict[str, Any]:
-    """Pick only the fields the scorer needs. Drops contact info / cover letter
-    templates / publications — keeps the prompt stable across profile edits to
-    contact info that shouldn't invalidate the cache."""
+    """Pick only fields the scoring rubric actually reads.
+
+    Phase 6 NOTE on cache hygiene: OpenAI auto-cache requires prompts ≥1024 tokens
+    (~4096 chars) to kick in. If we slim profile too aggressively the combined
+    rubric+profile prompt drops below threshold and we pay full input price on
+    EVERY call — which costs MORE than caching a slightly longer prompt. So we
+    keep highlights, work_history, education in the slim version. The tokens
+    they add are dwarfed by what cache hits save.
+    """
+    exp = profile.get("experience", {}) or {}
     return {
         "target": profile.get("target", {}),
         "work_authorization": profile.get("work_authorization", {}),
         "experience": {
-            "years_total": profile.get("experience", {}).get("years_total"),
-            "years_ai_specific": profile.get("experience", {}).get("years_ai_specific"),
-            "summary": profile.get("experience", {}).get("summary"),
-            "highlights": profile.get("experience", {}).get("highlights", []),
-            "skills": profile.get("experience", {}).get("skills", {}),
+            "years_total": exp.get("years_total"),
+            "years_ai_specific": exp.get("years_ai_specific"),
+            "summary": exp.get("summary"),
+            "highlights": exp.get("highlights", []),
+            "skills": exp.get("skills", {}),
             "work_history": [
                 {k: w[k] for k in ("role", "company", "start", "end") if k in w}
-                for w in profile.get("experience", {}).get("work_history", [])
+                for w in exp.get("work_history", [])
             ],
         },
         "compensation": {

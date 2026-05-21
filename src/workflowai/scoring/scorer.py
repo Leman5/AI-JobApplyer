@@ -34,6 +34,18 @@ log = structlog.get_logger(__name__)
 DEFAULT_MODEL = "gpt-4o"
 DEFAULT_MAX_TOKENS = 700                            # ~600 needed for output JSON; small buffer
 
+# Phase 6 two-stage scoring: gpt-4o-mini first pass, escalate to gpt-4o only
+# when mini's fit_score lands in the borderline band [borderline_min, borderline_max].
+# Outside that band, we trust mini.
+FIRST_STAGE_MODEL = "gpt-4o-mini"
+ESCALATION_MODEL = "gpt-4o"
+
+# Per-million-token pricing (USD). Used for usd_cost calculation.
+_PRICING = {
+    "gpt-4o":      {"input": 2.50,  "cached": 1.25,  "output": 10.00},
+    "gpt-4o-mini": {"input": 0.15,  "cached": 0.075, "output": 0.60},
+}
+
 
 @dataclass
 class ScoreResult:
@@ -49,12 +61,15 @@ class ScoreResult:
 
     @property
     def usd_cost(self) -> float:
-        """Estimate cost for this scoring call (gpt-4o pricing — adjust if model changes)."""
+        """Per-call cost in USD, model-aware so gpt-4o-mini and gpt-4o are both accurate."""
+        # Strip ':error' suffix if present
+        base_model = self.model.split(":")[0]
+        pricing = _PRICING.get(base_model, _PRICING["gpt-4o"])
         non_cached = max(self.prompt_tokens - self.cached_input_tokens, 0)
         return (
-            non_cached * (2.50 / 1_000_000)
-            + self.cached_input_tokens * (1.25 / 1_000_000)
-            + self.completion_tokens * (10.00 / 1_000_000)
+            non_cached * (pricing["input"] / 1_000_000)
+            + self.cached_input_tokens * (pricing["cached"] / 1_000_000)
+            + self.completion_tokens * (pricing["output"] / 1_000_000)
         )
 
 
@@ -149,6 +164,62 @@ async def score_job(
     )
 
 
+async def score_job_two_stage(
+    client: AsyncOpenAI,
+    job: dict[str, Any],
+    profile: dict[str, Any],
+    company_tier: str | None,
+    *,
+    borderline_min: int = 40,
+    borderline_max: int = 85,
+    first_model: str = FIRST_STAGE_MODEL,
+    escalation_model: str = ESCALATION_MODEL,
+) -> ScoreResult:
+    """Phase 6 two-stage scoring:
+
+    1. Call gpt-4o-mini for the first pass (~5x cheaper).
+    2. If mini's fit_score is OUTSIDE [borderline_min, borderline_max], trust it
+       and return.
+    3. If INSIDE the borderline band, escalate to gpt-4o for a nuanced second look.
+       Combine token usage from both calls into one ScoreResult.
+
+    Saves ~70-80% of scoring cost: confident skips (<40) and confident applies (>85)
+    never spend gpt-4o tokens. Only the ambiguous middle does."""
+    first = await score_job(client, job, profile, company_tier, model=first_model)
+    if first.error:
+        return first
+
+    # Confident decisions from mini get returned as-is. Apply pricing label
+    # 'gpt-4o-mini' so usd_cost is computed correctly.
+    if first.fit_score < borderline_min or first.fit_score > borderline_max:
+        log.debug("scoring.two_stage.trust_mini",
+                   job_id=first.job_id, fit_score=first.fit_score,
+                   decision=first.decision)
+        return first
+
+    # Borderline — escalate. We pay tokens for BOTH calls in this case, but
+    # we record only the escalation result (it's the authoritative score).
+    log.info("scoring.two_stage.escalating",
+              job_id=first.job_id, mini_fit_score=first.fit_score,
+              mini_decision=first.decision)
+    escalated = await score_job(client, job, profile, company_tier, model=escalation_model)
+    if escalated.error:
+        # Fall back to the mini score if escalation errors. Better than
+        # losing the row entirely.
+        log.warning("scoring.two_stage.escalation_failed",
+                     job_id=first.job_id, error=escalated.error)
+        return first
+
+    # Roll the mini call's tokens into the escalated result so total_usd
+    # accounting reflects what we actually spent on this job.
+    escalated.prompt_tokens += first.prompt_tokens
+    escalated.cached_input_tokens += first.cached_input_tokens
+    escalated.completion_tokens += first.completion_tokens
+    escalated.payload.setdefault("two_stage", {})["mini_score"] = first.fit_score
+    escalated.payload["two_stage"]["mini_decision"] = first.decision
+    return escalated
+
+
 def _job_to_dict(row: sqlite3.Row) -> dict[str, Any]:
     return {k: row[k] for k in row.keys()}
 
@@ -178,8 +249,17 @@ async def score_unscored_jobs(
     limit: int = 100,
     model: str = DEFAULT_MODEL,
     concurrency: int = 4,
+    use_two_stage: bool = True,
 ) -> ScoringSummary:
-    """Score every job that doesn't yet have a `scores` row. Two-stage funnel."""
+    """Score every job that doesn't yet have a `scores` row. Two-stage funnel:
+    deterministic filter → (optional) gpt-4o-mini first pass → gpt-4o escalation
+    on borderline scores only.
+
+    Args:
+        use_two_stage: if True (default, Phase 6), use mini-then-escalate. If False,
+            go straight to `model` for every survivor (legacy behavior, useful for
+            comparison runs).
+    """
     settings = get_settings()
     apply_migrations(settings.db_path)
     profile = load_profile()
@@ -230,7 +310,15 @@ async def score_unscored_jobs(
         # ─── stage 2: LLM scoring ──────────────────────────────────────────
         async def _bounded(job: dict[str, Any]) -> ScoreResult:
             async with sem:
-                return await score_job(client, job, profile, survivor_tiers.get(job["id"]), model=model)
+                if use_two_stage:
+                    return await score_job_two_stage(
+                        client, job, profile, survivor_tiers.get(job["id"]),
+                        borderline_min=settings.scoring_borderline_min,
+                        borderline_max=settings.scoring_borderline_max,
+                    )
+                return await score_job(
+                    client, job, profile, survivor_tiers.get(job["id"]), model=model,
+                )
 
         if survivors:
             results = await asyncio.gather(*(_bounded(j) for j in survivors))

@@ -113,16 +113,17 @@ def test_slim_includes_demographic_decline():
 # ─── build_task ──────────────────────────────────────────────────────────
 def test_build_task_dry_run_includes_do_not_submit():
     task = build_task(job=JOB_AU, profile=PROFILE, mode="dry_run", application_id=42)
-    assert "DO NOT click the final submit button" in task
+    # Phase 6: compressed submit_clause wording. Still says DO NOT submit.
+    assert "DO NOT click submit" in task
     assert "final_review" in task
-    assert "app#" not in task         # we don't display the # form in task, just app id 42
-    assert "run #42" in task
+    assert "Run #42" in task
 
 
 def test_build_task_live_includes_submit_instruction():
     task = build_task(job=JOB_AU, profile=PROFILE, mode="live", application_id=7)
-    assert "click the submit button" in task
-    assert "DO NOT click the final submit button" not in task
+    # Phase 6 compressed live clause: "Verify all required fields, then click submit."
+    assert "click submit" in task
+    assert "DO NOT click submit" not in task
     assert "confirmation" in task
 
 

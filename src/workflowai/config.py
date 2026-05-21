@@ -43,9 +43,22 @@ class Settings(BaseSettings):
     # Hard limits
     max_apps_per_day: int = 10
     max_apps_per_company_per_30d: int = 1
-    max_steps_per_application: int = 40
+    # max_steps lowered from 40 → 25 in Phase 6: caps stuck-loop bleed on hostile
+    # forms (react-select etc.). Real applications rarely need more than 20 steps.
+    max_steps_per_application: int = 25
     linkedin_max_searches_per_day: int = 3
     linkedin_max_jobs_per_day: int = 50
+
+    # LinkedIn discovery off-switch (Phase 6). Default off because we observed
+    # checkpoint pauses with only 2 jobs scraped over 6 days. Flip via
+    # WORKFLOWAI_LINKEDIN_ENABLED=true in .env once we want to re-test.
+    linkedin_enabled: bool = False
+
+    # Two-stage scoring band (Phase 6). gpt-4o-mini first pass; escalate to
+    # gpt-4o only when mini's fit_score lands in [borderline_min, borderline_max].
+    # Outside this band we trust mini and skip the gpt-4o call.
+    scoring_borderline_min: int = 40
+    scoring_borderline_max: int = 85
 
     # OpenAI throttle — user-requested 2026-05-11: every OpenAI call must be ≥N seconds
     # apart globally (process-wide), regardless of worker concurrency. Trades wall-clock

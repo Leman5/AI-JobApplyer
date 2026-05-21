@@ -88,24 +88,48 @@ def build_digest(conn: sqlite3.Connection, *, spend_cap_usd: float = 200.0) -> D
         "AND model LIKE 'gpt-%' AND model NOT LIKE '%error%'",
     )
 
-    # Spend = sum across all LLM-scored rows. gpt-4o pricing applies; this
-    # query has to mirror dashboard/app.py's spend SQL or the two will drift.
-    spend_sql = (
+    # Phase 6: spend math is now MODEL-AWARE (gpt-4o vs gpt-4o-mini) AND
+    # includes apply-runner cost from `applications.llm_cost_usd`. Previously
+    # only scoring cost was tracked, and only at gpt-4o pricing.
+    #
+    # Per-million-token rates:
+    #   gpt-4o:      input $2.50, cached $1.25, output $10.00
+    #   gpt-4o-mini: input $0.15, cached $0.075, output $0.60
+    scoring_spend_sql = (
         "COALESCE(SUM("
-        "  (prompt_tokens - COALESCE(cached_input_tokens, 0)) * 2.50e-6"
-        " + COALESCE(cached_input_tokens, 0) * 1.25e-6"
-        " + COALESCE(completion_tokens, 0) * 10.00e-6"
+        "  CASE WHEN model LIKE 'gpt-4o-mini%' "
+        "       THEN (prompt_tokens - COALESCE(cached_input_tokens, 0)) * 0.15e-6"
+        "            + COALESCE(cached_input_tokens, 0) * 0.075e-6"
+        "            + COALESCE(completion_tokens, 0) * 0.60e-6"
+        "       ELSE (prompt_tokens - COALESCE(cached_input_tokens, 0)) * 2.50e-6"
+        "            + COALESCE(cached_input_tokens, 0) * 1.25e-6"
+        "            + COALESCE(completion_tokens, 0) * 10.00e-6"
+        "  END"
         "), 0)"
     )
-    s.spend_today = float(_scalar(
+
+    scoring_today = float(_scalar(
         conn,
-        f"SELECT {spend_sql} FROM scores WHERE date(scored_at) = date('now') "
+        f"SELECT {scoring_spend_sql} FROM scores WHERE date(scored_at) = date('now') "
         "AND model LIKE 'gpt-%' AND model NOT LIKE '%error%'",
     ))
-    s.spend_month_to_date = float(_scalar(
+    scoring_mtd = float(_scalar(
         conn,
-        f"SELECT {spend_sql} FROM scores WHERE strftime('%Y-%m', scored_at) = strftime('%Y-%m', 'now') "
+        f"SELECT {scoring_spend_sql} FROM scores WHERE strftime('%Y-%m', scored_at) = strftime('%Y-%m', 'now') "
         "AND model LIKE 'gpt-%' AND model NOT LIKE '%error%'",
     ))
+    apply_today = float(_scalar(
+        conn,
+        "SELECT COALESCE(SUM(llm_cost_usd), 0) FROM applications "
+        "WHERE date(started_at) = date('now')",
+    ))
+    apply_mtd = float(_scalar(
+        conn,
+        "SELECT COALESCE(SUM(llm_cost_usd), 0) FROM applications "
+        "WHERE strftime('%Y-%m', started_at) = strftime('%Y-%m', 'now')",
+    ))
+
+    s.spend_today = scoring_today + apply_today
+    s.spend_month_to_date = scoring_mtd + apply_mtd
 
     return s

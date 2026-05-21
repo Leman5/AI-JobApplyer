@@ -94,10 +94,24 @@ def main() -> None:
         llm_decisions = dict(conn.execute(
             "SELECT decision, COUNT(*) FROM scores WHERE model LIKE 'gpt-%' AND model NOT LIKE '%error%' GROUP BY decision"
         ).fetchall())
-        total_spend = conn.execute(
-            "SELECT COALESCE(SUM((prompt_tokens - COALESCE(cached_input_tokens,0)) * 2.50e-6 + COALESCE(cached_input_tokens,0) * 1.25e-6 + COALESCE(completion_tokens,0) * 10.00e-6), 0) "
-            "FROM scores WHERE model LIKE 'gpt-%' AND model NOT LIKE '%error%'"
+        # Phase 6 model-aware spend math — same SQL pattern as digest_builder.
+        # Total = scoring (gpt-4o + gpt-4o-mini) + apply (sum of applications.llm_cost_usd).
+        scoring_spend = conn.execute("""
+            SELECT COALESCE(SUM(
+              CASE WHEN model LIKE 'gpt-4o-mini%'
+                   THEN (prompt_tokens - COALESCE(cached_input_tokens,0)) * 0.15e-6
+                        + COALESCE(cached_input_tokens,0) * 0.075e-6
+                        + COALESCE(completion_tokens,0) * 0.60e-6
+                   ELSE (prompt_tokens - COALESCE(cached_input_tokens,0)) * 2.50e-6
+                        + COALESCE(cached_input_tokens,0) * 1.25e-6
+                        + COALESCE(completion_tokens,0) * 10.00e-6
+              END
+            ), 0) FROM scores WHERE model LIKE 'gpt-%' AND model NOT LIKE '%error%'
+        """).fetchone()[0]
+        apply_spend = conn.execute(
+            "SELECT COALESCE(SUM(llm_cost_usd), 0) FROM applications"
         ).fetchone()[0]
+        total_spend = scoring_spend + apply_spend
         cached_total = conn.execute("SELECT COALESCE(SUM(cached_input_tokens),0) FROM scores").fetchone()[0]
 
     cols = st.columns(6)

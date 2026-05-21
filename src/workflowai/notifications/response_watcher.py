@@ -28,6 +28,7 @@ from workflowai.db.migrations import apply_migrations
 from workflowai.notifications.gmail_client import GmailMessage, get_gmail_client
 from workflowai.notifications.response_classifier import classify_email
 from workflowai.notifications.telegram_bot import get_bot
+from workflowai.utils.domains import is_potentially_job_related
 
 log = structlog.get_logger(__name__)
 
@@ -36,6 +37,7 @@ log = structlog.get_logger(__name__)
 class WatcherRunResult:
     messages_scanned: int = 0
     already_recorded: int = 0
+    skipped_unknown_sender: int = 0     # Phase 6: domain not in applied/ATS allowlist
     classified: int = 0
     classifications: dict[str, int] = field(default_factory=dict)
     telegram_alerts: int = 0
@@ -44,27 +46,34 @@ class WatcherRunResult:
     def __str__(self) -> str:
         return (
             f"Response watcher:\n"
-            f"  messages scanned:   {self.messages_scanned}\n"
-            f"  already recorded:   {self.already_recorded}\n"
-            f"  newly classified:   {self.classified}\n"
-            f"  breakdown:          {dict(sorted(self.classifications.items()))}\n"
-            f"  Telegram alerts:    {self.telegram_alerts}\n"
-            f"  errors:             {len(self.errors)}"
+            f"  messages scanned:        {self.messages_scanned}\n"
+            f"  already recorded:        {self.already_recorded}\n"
+            f"  skipped (unknown sender):{self.skipped_unknown_sender}\n"
+            f"  newly classified (LLM):  {self.classified}\n"
+            f"  breakdown:               {dict(sorted(self.classifications.items()))}\n"
+            f"  Telegram alerts:         {self.telegram_alerts}\n"
+            f"  errors:                  {len(self.errors)}"
         )
 
 
-def _applied_company_domains(conn) -> set[str]:
-    """Collect domain hints from companies we've applied to (live mode). Used to
-    narrow the Gmail search query — recruiters typically email from a domain that
-    matches or resembles the company name."""
+def _applied_company_names(conn) -> list[str]:
+    """List of distinct company names we've actually submitted to (live, submitted
+    status, OR approved_after_review which is en-route to submission).
+
+    The domain pre-filter feeds this list into `is_potentially_job_related()` from
+    `workflowai.utils.domains` to decide whether to spend an LLM call on each
+    incoming email.
+    """
     rows = conn.execute(
         """
-        SELECT DISTINCT LOWER(j.company_name) AS company_name
+        SELECT DISTINCT j.company_name
         FROM applications a JOIN jobs j ON a.job_id = j.id
-        WHERE a.mode = 'live' AND a.status = 'submitted'
+        WHERE a.mode = 'live'
+          AND a.status IN ('submitted', 'approved_after_review')
+          AND j.company_name IS NOT NULL
         """,
     ).fetchall()
-    return {r["company_name"] for r in rows if r["company_name"]}
+    return [r["company_name"] for r in rows]
 
 
 def _build_gmail_query(*, days: int = 7) -> str:
@@ -147,6 +156,15 @@ async def run_response_watcher(*, days: int = 7, max_messages: int = 50) -> Watc
 
     try:
         with connect(settings.db_path) as conn:
+            # Phase 6: build the applied-company allowlist ONCE per run so the
+            # per-message domain check is cheap. If we've submitted to zero
+            # companies, the only allowed senders are ATS hosts (greenhouse.io,
+            # lever.co, etc.) — every other email skips the LLM classifier.
+            applied_names = _applied_company_names(conn)
+            log.info("response.applied_companies_for_filter",
+                      count=len(applied_names),
+                      names_preview=applied_names[:5])
+
             for mid in msg_ids:
                 # Skip if we've already recorded this message
                 existing = conn.execute(
@@ -162,6 +180,30 @@ async def run_response_watcher(*, days: int = 7, max_messages: int = 50) -> Watc
                 except Exception as e:                          # noqa: BLE001
                     log.warning("response.gmail_get_failed", msg_id=mid, error=str(e))
                     result.errors.append(f"gmail_get:{mid}:{e}")
+                    continue
+
+                # ─── Phase 6 sender-domain pre-filter ───────────────────────
+                # Cheap regex check: does this sender's domain plausibly belong
+                # to a company we've applied to, OR is it a known ATS host?
+                # If not, tag as 'other' deterministically and don't bill an
+                # LLM call. Eliminates the false-positive interview alerts we
+                # were seeing on random newsletter / personal email.
+                if not is_potentially_job_related(msg.from_addr, applied_names):
+                    ResponseDAO.insert(
+                        conn,
+                        application_id=None,
+                        source="gmail-domain-filter",
+                        external_id=mid,
+                        from_addr=msg.from_addr,
+                        subject=msg.subject,
+                        snippet=msg.snippet,
+                        classification="other",
+                        received_at=msg.received_at,
+                        full_body=msg.body_text,
+                    )
+                    result.skipped_unknown_sender += 1
+                    log.debug("response.skipped_unknown_sender",
+                              msg_id=mid, from_addr=msg.from_addr)
                     continue
 
                 # Classify

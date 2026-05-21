@@ -85,6 +85,42 @@ def _usage_from_openai(usage: Any) -> ChatInvokeUsage | None:
     )
 
 
+# Per-million-token pricing (USD). Mirrors scoring/scorer.py._PRICING — keep in sync.
+_PRICING = {
+    "gpt-4o":      {"input": 2.50,  "cached": 1.25,  "output": 10.00},
+    "gpt-4o-mini": {"input": 0.15,  "cached": 0.075, "output": 0.60},
+}
+
+
+@dataclass
+class UsageAccumulator:
+    """Phase 6: per-application token + cost accumulator. The runner constructs one
+    of these per apply, attaches it to the LLM via `set_accumulator()`, and reads
+    the final `usd_cost` after agent.run() completes — writing it to
+    `applications.llm_cost_usd` so the digest and dashboard show exact, not
+    estimated, apply cost."""
+    calls: int = 0
+    prompt_tokens: int = 0
+    cached_input_tokens: int = 0
+    completion_tokens: int = 0
+    usd_cost: float = 0.0
+
+    def record(self, *, model: str, prompt_tokens: int, cached_input_tokens: int,
+                completion_tokens: int) -> None:
+        self.calls += 1
+        self.prompt_tokens += prompt_tokens
+        self.cached_input_tokens += cached_input_tokens
+        self.completion_tokens += completion_tokens
+        base = model.split(":")[0]
+        p = _PRICING.get(base, _PRICING["gpt-4o"])
+        non_cached = max(0, prompt_tokens - cached_input_tokens)
+        self.usd_cost += (
+            non_cached * (p["input"] / 1_000_000)
+            + cached_input_tokens * (p["cached"] / 1_000_000)
+            + completion_tokens * (p["output"] / 1_000_000)
+        )
+
+
 @dataclass
 class ThrottledChatOpenAI(BaseChatModel):
     """browser-use compatible OpenAI LLM with project-wide call throttle.
@@ -92,6 +128,9 @@ class ThrottledChatOpenAI(BaseChatModel):
     The throttle is the same singleton the scorer uses, so scoring + form-filling
     contend for the same 20s gap. This is intentional — we want one global pace,
     not per-component.
+
+    Phase 6: optional `accumulator` for per-run token/cost tracking. The runner
+    creates one per application and reads `usd_cost` after the run completes.
     """
 
     model: str = "gpt-4o"
@@ -100,6 +139,7 @@ class ThrottledChatOpenAI(BaseChatModel):
     max_tokens: int | None = None
     timeout: float | None = 60.0
     max_retries: int = 3
+    accumulator: UsageAccumulator | None = None
 
     _client: AsyncOpenAI | None = field(default=None, repr=False)
 
@@ -167,6 +207,7 @@ class ThrottledChatOpenAI(BaseChatModel):
         if output_format is None:
             resp = await client.chat.completions.create(**params)
             text = (resp.choices[0].message.content if resp.choices else "") or ""
+            self._record_usage(resp.usage)
             return ChatInvokeCompletion(
                 completion=text,
                 usage=_usage_from_openai(resp.usage),
@@ -180,8 +221,22 @@ class ThrottledChatOpenAI(BaseChatModel):
             **params,
         )
         parsed = resp.choices[0].message.parsed if resp.choices else None
+        self._record_usage(resp.usage)
         return ChatInvokeCompletion(
             completion=parsed,                          # type: ignore[arg-type]
             usage=_usage_from_openai(resp.usage),
             stop_reason=(resp.choices[0].finish_reason if resp.choices else None),
+        )
+
+    def _record_usage(self, usage: Any) -> None:
+        """If an accumulator is attached, log this call's tokens + cost into it."""
+        if self.accumulator is None or usage is None:
+            return
+        prompt_details = getattr(usage, "prompt_tokens_details", None)
+        cached = int(getattr(prompt_details, "cached_tokens", 0) or 0) if prompt_details else 0
+        self.accumulator.record(
+            model=self.model,
+            prompt_tokens=int(getattr(usage, "prompt_tokens", 0) or 0),
+            cached_input_tokens=cached,
+            completion_tokens=int(getattr(usage, "completion_tokens", 0) or 0),
         )

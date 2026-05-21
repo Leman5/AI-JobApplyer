@@ -23,7 +23,7 @@ import structlog
 from browser_use import Agent
 
 from workflowai.apply.browser_factory import build_browser_session
-from workflowai.apply.llm import ThrottledChatOpenAI
+from workflowai.apply.llm import ThrottledChatOpenAI, UsageAccumulator
 from workflowai.apply.task_template import build_task
 from workflowai.apply.tools import ApplyContext, set_apply_context, tools
 from workflowai.config import get_settings, load_profile
@@ -89,10 +89,14 @@ async def apply_to_job(
 
     # ─── browser + LLM ─────────────────────────────────────────────────
     browser_session = build_browser_session(headless=headless)
+    # Phase 6: per-application token accumulator so we can write exact cost to
+    # applications.llm_cost_usd at the end of the run.
+    usage = UsageAccumulator()
     llm = ThrottledChatOpenAI(
         model="gpt-4o",
         api_key=settings.openai_api_key,
         temperature=0.0,
+        accumulator=usage,
     )
 
     task = build_task(job=job_dict, profile=profile, mode=mode, application_id=application_id)
@@ -125,6 +129,10 @@ async def apply_to_job(
         max_failures=3,
         step_timeout=180,
         use_vision=True,
+        # Phase 6: disable browser-use's per-step judge pass. It runs an extra
+        # LLM evaluation each step grading the agent's own work — useful in
+        # research/eval, wasteful in production. ~50% LLM-call reduction per step.
+        use_judge=False,
     )
 
     history = None
@@ -198,7 +206,16 @@ async def apply_to_job(
             screenshot_dir=str(screenshot_dir),
             error=error,
             finished_at=_now_iso(),
+            # Phase 6: exact per-application OpenAI cost (was always-NULL before).
+            llm_cost_usd=round(usage.usd_cost, 6),
         )
+
+    log.info("apply.llm_usage",
+              app_id=application_id, calls=usage.calls,
+              prompt_tokens=usage.prompt_tokens,
+              cached_input_tokens=usage.cached_input_tokens,
+              completion_tokens=usage.completion_tokens,
+              usd_cost=round(usage.usd_cost, 4))
 
     # ─── notify Telegram ───────────────────────────────────────────────
     try:

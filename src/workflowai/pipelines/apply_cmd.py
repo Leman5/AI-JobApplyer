@@ -94,6 +94,32 @@ def _is_spend_capped(conn, cap_usd: float = 200.0, fraction: float = 0.95) -> tu
     return spend >= cap_usd * fraction, spend
 
 
+def _pick_approved_for_live_rerun(conn) -> list[dict[str, Any]]:
+    """Phase 6: pick applications the user has approved via Telegram but which
+    haven't yet been re-run in live mode.
+
+    The watcher transitions status: filled_pending_review -> approved_after_review
+    when the user taps "Approve & Submit Live". The runner accepts re-running an
+    existing application in live mode if status == 'approved_after_review' (per
+    the has_live_application guard). This is the missing pickup step.
+
+    We re-use the same application_id (no new row) so the user's approval flows
+    directly to a single live submission attempt.
+    """
+    rows = conn.execute(
+        """
+        SELECT a.id AS application_id,
+               j.id AS job_id, j.title, j.company_name
+        FROM applications a
+        JOIN jobs j ON j.id = a.job_id
+        WHERE a.status = 'approved_after_review'
+        ORDER BY a.started_at ASC
+        """,
+    ).fetchall()
+    return [{"application_id": r["application_id"], "job_id": r["job_id"],
+              "title": r["title"], "company_name": r["company_name"]} for r in rows]
+
+
 async def _run(args: argparse.Namespace) -> int:
     settings = get_settings()
     apply_migrations(settings.db_path)
@@ -132,17 +158,50 @@ async def _run(args: argparse.Namespace) -> int:
         print(result)
         return 0
 
-    # Default: pick top-N apply-decision jobs
+    # Default flow has TWO batches in sequence:
+    #   1) `approved_after_review` apps  (live re-run of user-approved dry-runs)
+    #   2) Fresh top-N apply-decision jobs (dry-run or live per mode)
     limit = args.limit or settings.max_apps_per_day
-    candidates = _select_candidates(limit)
-    if not candidates:
-        print("No apply-decision candidates without an existing application. "
-               "Run scoring first or curate companies.yaml.")
+    mode = args.mode or settings.mode
+
+    # ─── Batch 1: live re-run any apps the user already approved via Telegram ──
+    with connect(settings.db_path) as conn:
+        approved = _pick_approved_for_live_rerun(conn)
+    if approved:
+        log.info("apply.approved_rerun_batch", count=len(approved))
+        print(f"\n=== Batch 1: live re-running {len(approved)} approved app(s) ===")
+        for a in approved:
+            try:
+                out = await apply_to_job(
+                    a["application_id"], mode="live", headless=args.headless,
+                )
+                print(f"app#{a['application_id']} | {a['title']} @ {a['company_name']} | {out['final_status']}")
+            except Exception as e:                      # noqa: BLE001
+                log.error("apply.approved_rerun_failed",
+                           app_id=a["application_id"], error=str(e))
+                print(f"app#{a['application_id']} FAILED: {e}")
+                # Don't let a single approval-rerun failure block the rest of the batch.
+
+    # Trim the new-candidate cap by how many approved-reruns we already ran,
+    # so we never exceed max_apps_per_day across both batches combined.
+    remaining_budget = max(0, limit - len(approved))
+    if remaining_budget == 0:
+        print(f"\nDaily budget exhausted by approved-rerun batch ({limit}/{limit}). Stopping.")
         return 0
 
-    log.info("apply.batch_start", count=len(candidates), mode=args.mode or settings.mode)
+    # ─── Batch 2: fresh apply-decision candidates ────────────────────────────
+    candidates = _select_candidates(remaining_budget)
+    if not candidates:
+        if approved:
+            print("\nNo new apply-decision candidates left to process.")
+        else:
+            print("No apply-decision candidates without an existing application. "
+                   "Run scoring first or curate companies.yaml.")
+        return 0
 
-    mode = args.mode or settings.mode
+    log.info("apply.batch_start", count=len(candidates), mode=mode)
+    print(f"\n=== Batch 2: {mode}-running {len(candidates)} new candidate(s) ===")
+
     results = []
     with connect(settings.db_path) as conn:
         for c in candidates:

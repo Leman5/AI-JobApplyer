@@ -100,64 +100,37 @@ def build_task(*, job: dict[str, Any], profile: dict[str, Any], mode: str,
 
     if mode == "dry_run":
         submit_clause = (
-            "DO NOT click the final submit button. After filling all required and visible fields, "
-            "call `save_screenshot(label='final_review')` and then stop. The user will review "
-            "via Telegram before the application is actually submitted."
+            "DO NOT click submit. After filling all required visible fields, "
+            "call `save_screenshot(label='final_review')` and stop."
         )
     elif mode == "live":
         submit_clause = (
-            "After verifying every required field is filled correctly, click the submit button. "
-            "Then call `save_screenshot(label='confirmation')` capturing the confirmation page."
+            "Verify all required fields, then click submit. "
+            "Then call `save_screenshot(label='confirmation')`."
         )
     else:
         raise ValueError(f"unknown mode: {mode!r}")
 
-    return f"""You are filling out a job application form for the candidate. This is run #{application_id} ({mode} mode).
+    return f"""Fill the job application form. Run #{application_id} ({mode}).
 
-CANDIDATE PROFILE (use these answers VERBATIM where the form asks for them):
+CANDIDATE PROFILE (use verbatim):
 {profile_json}
 
-JOB:
+JOB
   Company: {company}
   Role:    {title}
   URL:     {apply_url}
 
-INSTRUCTIONS:
-1. Navigate to the URL.
-2. Click "Apply" / "Apply now" / "I'm interested" if the form is gated behind a button.
-3. If the site asks you to log in, the browser already has an authenticated session for major
-   ATS hosts (LinkedIn, Workday, Seek). Proceed.
-4. Fill every required field using the candidate profile above. Map intelligently:
-   - "Full Name" → full_name
-   - "Email"     → email
-   - "Phone"     → phone (we've already picked the country-appropriate one)
-   - "Resume / CV upload" → call `upload_resume(selector='...')` with the file input selector
-   - "Current company" → first entry of work_history
-   - "Years of experience" → years_of_experience
-   - "Visa status / right to work" → work_authorization
-   - "Expected / desired salary" → expected_salary
-   - "Notice period" → notice_period_weeks
-   - "Earliest start date" → earliest_start_date. If the form asks for a date and the value is
-     'Immediately', use today's date.
-   - Demographic questions → respond 'Prefer not to say' or use the demographic_decline values.
-5. For free-text questions ("why this company", "describe a project", "what excites you about
-   this role"), write 80-150 word answers grounded in experience_highlights and the candidate's
-   skills. Match tone to the JD (technical depth for technical roles, mission language for
-   mission-driven companies).
-6. BEFORE asking the user, ALWAYS call `recall_answer(question='...')` first to check the
-   question bank. Many free-text questions have already been answered.
-7. If `recall_answer` returns "NOT_FOUND" for a question whose answer cannot be derived from the
-   profile, call `ask_user_question(question='...')` with the exact question text — this pauses
-   the run, pings the user via Telegram, and they will reply.
-8. NEVER invent visa status, salary, work authorization, or years of experience. Use the
-   profile verbatim.
-9. Do NOT submit timed assessments, video questions, or coding tests — call
-   `ask_user_question(question='Form requires <X assessment/video/coding test>. Skip or do manually?')`
-   and stop.
-10. If you encounter a CAPTCHA / Cloudflare Turnstile / reCAPTCHA, call
-    `ask_user_question(question='CAPTCHA detected on <URL>. Need human to solve.')` and stop.
-11. {submit_clause}
-12. Call `save_screenshot(label='done')` at the very end, regardless of outcome.
+STEPS
+1. Navigate to URL. Click "Apply" if gated.
+2. Already authenticated for LinkedIn/Workday/Seek if it asks.
+3. Fill required fields from profile. Map: Name→full_name, Email→email, Phone→phone, Resume→upload_resume(selector), Current role→work_history[0], YOE→years_of_experience, Visa→work_authorization, Salary→expected_salary, Notice→notice_period_weeks, Start date→earliest_start_date (map "Immediately" to today). Demographics→demographic_decline values or "Prefer not to say".
+4. Free-text questions (why-this-company, project, etc.): write 80-150 words grounded in experience_highlights + skills. ALWAYS call `recall_answer(question='...')` FIRST. If "NOT_FOUND" and profile has no answer, call `ask_user_question(question='...')` and stop.
+5. NEVER invent visa, salary, work auth, or YOE. Use profile verbatim.
+6. Timed assessment / video / coding test → `ask_user_question(question='Form requires <X>. Skip/manual?')` then stop.
+7. CAPTCHA / Turnstile / reCAPTCHA → `ask_user_question(question='CAPTCHA on <URL>')` then stop.
+8. {submit_clause}
+9. Always call `save_screenshot(label='done')` at the end.
 
-DO NOT navigate to any URL outside the application form. Stay on this company's career page.
+Stay on the company's career page. Do not navigate elsewhere.
 """

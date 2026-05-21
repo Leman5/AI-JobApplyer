@@ -33,6 +33,17 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     setup_logging(level=settings.log_level, logs_dir=settings.logs_dir)
 
+    # Phase 6 off-switch: respect linkedin_enabled flag from Settings.
+    # Lets the Task Scheduler entry stay registered so a single env-var flip
+    # (WORKFLOWAI_LINKEDIN_ENABLED=true) re-activates discovery without
+    # re-registering the cron entry.
+    if not settings.linkedin_enabled:
+        print(
+            "LinkedIn discovery disabled. Set WORKFLOWAI_LINKEDIN_ENABLED=true "
+            "in .env to re-enable. (Tier 1 ATS APIs continue running.)"
+        )
+        return 0
+
     result = asyncio.run(run_linkedin_discovery(
         headless=args.headless,
         apply_jitter=not args.no_jitter,

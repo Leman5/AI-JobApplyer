@@ -20,8 +20,9 @@ See `C:\Users\Coditas-Admin\.claude\plans\tell-me-all-the-sequential-avalanche.m
 | 3 — Scoring (gpt-4o + Structured Outputs + 20s throttle) | DONE |
 | 4 — Apply / dry-run (browser-use + Telegram + review queue) | DONE |
 | 5a — Production glue (daily digest + cost alerts + Task Scheduler + smoketest) | DONE |
-| 5b — LinkedIn browser discovery (main account, rate-capped) | DONE |
-| 5c — Recruiter response watcher (Gmail + gpt-4o-mini classifier) | DONE |
+| 5b — LinkedIn browser discovery (default OFF in Phase 6; toggle via env) | DONE |
+| 5c — Recruiter response watcher (Gmail + sender-domain pre-filter + gpt-4o-mini) | DONE |
+| 6 — Cost reduction + real-submission gap fix + prompt opt (200/200 tests) | DONE |
 
 ## Quickstart
 

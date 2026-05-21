@@ -84,9 +84,10 @@ def test_slim_work_history_drops_location():
 # ─── system prompt contains rubric + serialized profile ─────────────────
 def test_build_system_prompt_includes_rubric():
     prompt = build_system_prompt(SAMPLE_PROFILE)
-    assert "Title match" in prompt
-    assert "Skills overlap" in prompt
-    assert "JobFitScore" in prompt or "decision" in prompt   # rubric mentions both
+    # Phase 6: rubric uses snake_case schema field names + "decision" rules
+    assert "title_match" in prompt
+    assert "skills_overlap" in prompt
+    assert "decision" in prompt
 
 
 def test_build_system_prompt_includes_profile_json():
@@ -174,42 +175,64 @@ def test_schema_score_ranges():
 
 # ─── caching hygiene ─────────────────────────────────────────────────────
 def test_rubric_alone_is_substantial():
-    """The cached prefix is `rubric + serialized profile`. The rubric alone should be
-    the bulk of stable bytes — if it shrinks below ~3000 chars, the cache hit ratio
-    depends entirely on profile size, which is fragile."""
-    assert len(SYSTEM_RUBRIC) > 3000, (
-        f"SYSTEM_RUBRIC is only {len(SYSTEM_RUBRIC)} chars — risk of caching not kicking in "
-        f"for users with minimal profiles."
+    """The cached prefix is `rubric + serialized profile`. Phase 6 compressed
+    the rubric from ~3500 to ~1500 chars — the user's realistic profile JSON
+    (~2700 chars) makes up the rest to clear the 1024-token cache threshold.
+    If the rubric drops below ~1200 chars OR the profile shrinks, caching
+    will silently stop kicking in for production runs."""
+    assert len(SYSTEM_RUBRIC) > 1200, (
+        f"SYSTEM_RUBRIC is only {len(SYSTEM_RUBRIC)} chars — risk of cache miss "
+        f"when combined with the user's profile."
     )
 
 
 def test_system_prompt_with_realistic_profile_caches():
     """OpenAI auto-cache requires ≥1024 tokens (~4096 chars at ~4 char/token).
-    Verify a realistic profile (like Leman's filled profile.yaml) clears the threshold."""
+    Verify a realistic profile (like Leman's filled profile.yaml) clears the threshold.
+
+    Phase 6: the trimmed rubric is ~1800 chars, so we need ~2400+ chars of
+    profile JSON to clear 4096 total. Real production profile.yaml has 7+
+    highlights, 4+ work_history entries, 60+ skills — easily clears. This test
+    fixture mirrors that scale."""
     realistic_profile = {
         **SAMPLE_PROFILE,
         "experience": {
             **SAMPLE_PROFILE["experience"],
             "highlights": [
-                "Built MetricStream's GRC platform assistant chatbot",
-                "Designed RAG-based service desk ticket resolution on Azure OpenAI",
-                "Led multi-agent AI system design + deployment using CrewAI, Mastra, AutoGen",
-                "Fine-tuned ModernBERT embeddings for Indian legal corpus",
-                "Built RAG-based university-stakeholder chat application",
-                "At UNSW: designed AI/CV/NN coursework for 5,000+ students",
-                "At TCS: built early-stage QA + document summarization tools",
+                "Built MetricStream's GRC platform assistant chatbot using Mastra + Langfuse + LiteLLM",
+                "Designed RAG-based service desk ticket resolution on Azure OpenAI; 35% reduction in trivial volume",
+                "Led multi-agent AI system design + deployment using CrewAI, Mastra, AutoGen, LangGraph",
+                "Fine-tuned ModernBERT-base embeddings for Indian legal corpus; 30% retrieval improvement",
+                "Built RAG-based university-stakeholder chat application with Azure Storage + scrapers",
+                "At UNSW: designed AI/CV/NN coursework for 5,000+ students over 2 years",
+                "At TCS: built early-stage QA + document summarization tools using GPT-2 and DistilBERT",
             ],
             "skills": {
-                "primary": ["Python", "LangChain", "LangGraph", "RAG", "GenAI",
+                "primary": ["Python", "LangChain", "LangGraph", "RAG", "Generative AI",
                             "Agentic AI", "OpenAI", "Azure OpenAI", "Amazon Bedrock"],
                 "llm": ["GPT-4o", "GPT-5", "Azure OpenAI", "Amazon Bedrock", "LangChain",
-                        "LangGraph", "Mastra", "CrewAI", "AutoGen", "MCP", "LiteLLM",
-                        "Weaviate", "FAISS", "RAG", "fine-tuning", "prompt engineering",
-                        "evals", "Langfuse", "embeddings", "BERT", "DistilBERT",
-                        "ModernBERT", "GPT-3", "Ollama", "HuggingFace"],
-                "secondary": ["SQL", "Java", "PyTorch", "TensorFlow", "FastAPI",
-                              "TypeScript", "AWS", "Azure", "PostgreSQL", "MongoDB"],
+                        "LangGraph", "Mastra", "CrewAI", "AutoGen", "MCP (Model Context Protocol)",
+                        "LiteLLM", "Weaviate", "FAISS", "RAG", "fine-tuning",
+                        "prompt engineering", "evals", "Langfuse", "embeddings", "BERT",
+                        "DistilBERT", "ModernBERT", "GPT-3", "Ollama", "HuggingFace",
+                        "intent classification", "agentic workflows"],
+                "secondary": ["SQL", "Java", "Git", "PyTorch", "TensorFlow", "Scikit-learn",
+                              "Flask", "Django", "FastAPI", "REST APIs", "Streamlit",
+                              "TypeScript", "AWS (AppConfig, Secrets Manager, S3)", "Azure AI",
+                              "Azure Storage", "Azure DevOps", "PostgreSQL", "MySQL",
+                              "MongoDB", "CosmosDB", "Terraform", "Docker", "GitLab CI/CD",
+                              "Jenkins", "Cursor", "Shell scripting"],
             },
+            "work_history": [
+                {"role": "AI Engineer", "company": "Coditas", "start": "2025-09", "end": "Present"},
+                {"role": "Artificial Intelligence Engineer",
+                 "company": "Monash (via E-Ci Innovations)",
+                 "start": "2024-10", "end": "2025-02"},
+                {"role": "AI Research Assistant", "company": "UNSW",
+                 "start": "2023-08", "end": "2024-09"},
+                {"role": "Software Engineer", "company": "Tata Consultancy Services",
+                 "start": "2021-08", "end": "2022-11"},
+            ],
         },
     }
     prompt = build_system_prompt(realistic_profile)
@@ -220,5 +243,6 @@ def test_system_prompt_with_realistic_profile_caches():
 
 
 def test_rubric_starts_with_stable_anchor():
-    """Cache keys on prefix — first 200 chars should be stable."""
-    assert SYSTEM_RUBRIC.startswith("You are a job-fit scoring assistant")
+    """Cache keys on prefix — first 200 chars should be stable.
+    Phase 6 rubric starts with 'Score a job posting's fit ...'"""
+    assert SYSTEM_RUBRIC.startswith("Score a job posting")

@@ -204,6 +204,8 @@ async def run_linkedin_discovery(*, headless: bool = False,
                 max_failures=3,
                 step_timeout=180,
                 use_vision=True,
+                # Phase 6: skip judge pass — same rationale as apply runner.
+                use_judge=False,
             )
             await agent.run(max_steps=settings.max_steps_per_application)
             result.queries_completed += 1
